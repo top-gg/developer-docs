@@ -3,7 +3,7 @@ title: "Webhook Event Reference for Top.gg"
 description: "Complete reference for all Top.gg webhook event types, their payload schemas, and example payloads for both v1 and legacy v0 webhooks."
 ---
 
-Top.gg webhooks deliver two event types on the v1 system: `vote.create`, fired when a user votes for your project, and `webhook.test`, sent when you trigger a test from the dashboard. The legacy v0 system uses different schemas for bots and servers, described at the bottom of this page.
+Top.gg webhooks deliver three event types on the v1 system: `vote.create`, fired when a user votes for your project, `badge.grant`, fired when a user earns one of your badges, and `webhook.test`, sent when you trigger a test from the dashboard. You choose the events when you create the webhook. The legacy v0 system uses different schemas for bots and servers, described at the bottom of this page.
 
 ## `vote.create`
 
@@ -53,6 +53,48 @@ Top.gg fires this event each time a user upvotes your project. Use it to reward 
       "platform_id": "discord id",
       "name": "username",
       "avatar_url": "<avatar url>"
+    }
+  }
+}
+```
+
+## `badge.grant`
+
+Top.gg fires this event when a user earns one of your project's [badges](/api/v1/badges), through its rule or because you granted it. The user may not have a Top.gg account, so `data.user` only holds their ID on your project's platform.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | string | Always `"badge.grant"` |
+| `data.badge.id` | string | Badge ID |
+| `data.badge.name` | string | Badge name |
+| `data.badge.description` | string | Badge description |
+| `data.badge.image_hash` | string or null | Hash of the badge image, `null` without an image |
+| `data.granted_at` | string | ISO 8601 timestamp when the user earned the badge |
+| `data.project.id` | string | Top.gg project ID |
+| `data.project.type` | string | Project type, for example `"bot"` |
+| `data.project.platform` | string | Platform, for example `"discord"` |
+| `data.project.platform_id` | string | The project's ID on its platform |
+| `data.user.platform_id` | string | The user's ID on the project's platform |
+
+```json
+{
+  "type": "badge.grant",
+  "data": {
+    "badge": {
+      "id": "808499215864008704",
+      "name": "Champion",
+      "description": "Win 100 matches",
+      "image_hash": null
+    },
+    "granted_at": "2026-12-30T09:30:00+00:00",
+    "project": {
+      "id": "803190510032756736",
+      "type": "bot",
+      "platform": "discord",
+      "platform_id": "160105994217586689"
+    },
+    "user": {
+      "platform_id": "205680187394752512"
     }
   }
 }

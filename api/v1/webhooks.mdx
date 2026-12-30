@@ -1,7 +1,7 @@
 ---
 title: "Webhooks API Reference for Top.gg v1"
 sidebarTitle: "Webhooks"
-description: "Top.gg v1 webhooks notify your server in real time using HMAC SHA-256 signatures. Supported scopes include vote.create and webhook.test."
+description: "Top.gg v1 webhooks notify your server in real time using HMAC SHA-256 signatures. Supported scopes include vote.create, badge.grant, and webhook.test."
 ---
 
 The Top.gg v1 API delivers real-time event notifications to your server via webhooks. When a subscribed event occurs (such as a user voting for your project), Top.gg sends an HTTP POST request to your configured endpoint.
@@ -19,6 +19,7 @@ All v1 webhook requests are signed using **HMAC SHA-256**. Top.gg includes a sig
 | Scope          | Description                                            |
 | -------------- | ------------------------------------------------------ |
 | `vote.create`  | Fired when a user votes for your project               |
+| `badge.grant`  | Fired when a user earns one of your [badges](/api/v1/badges) |
 | `webhook.test` | Fired when you send a test event from the Top.gg dashboard |
 
 ## Full setup guide
