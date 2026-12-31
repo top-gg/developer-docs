@@ -68,7 +68,7 @@ Top.gg fires this event when a user earns one of your project's [badges](/api/v1
 | `data.badge.id` | string | Badge ID |
 | `data.badge.name` | string | Badge name |
 | `data.badge.description` | string | Badge description |
-| `data.badge.image_hash` | string or null | Hash of the badge image, `null` without an image |
+| `data.badge.image_url` | string or null | Full link to the badge image, `null` without an image |
 | `data.granted_at` | string | ISO 8601 timestamp when the user earned the badge |
 | `data.project.id` | string | Top.gg project ID |
 | `data.project.type` | string | Project type, for example `"bot"` |
@@ -84,7 +84,7 @@ Top.gg fires this event when a user earns one of your project's [badges](/api/v1
       "id": "808499215864008704",
       "name": "Champion",
       "description": "Win 100 matches",
-      "image_hash": null
+      "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp"
     },
     "granted_at": "2026-12-30T09:30:00+00:00",
     "project": {
@@ -115,6 +115,8 @@ This event is always available and lets you verify your endpoint is reachable be
 | `data.user.platform_id` | string | Discord user ID of the tester |
 | `data.user.name` | string | Discord username of the tester |
 | `data.user.avatar_url` | string | Avatar URL of the tester |
+| `data.badge` | object | A sample badge with the same fields as in `badge.grant`. Only sent to webhooks subscribed to `badge.grant` |
+| `data.badge.image_url` | null | Always `null`, as the sample badge has no image |
 
 ```json
 {
@@ -131,6 +133,12 @@ This event is always available and lets you verify your endpoint is reachable be
       "type": "bot",
       "platform": "discord",
       "platform_id": "160105994217586689"
+    },
+    "badge": {
+      "id": "1",
+      "name": "Test badge",
+      "description": "A sample badge for testing webhooks.",
+      "image_url": null
     }
   }
 }

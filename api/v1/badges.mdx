@@ -27,7 +27,7 @@ Users don't need a Top.gg account. You address them by their ID on your project'
     curl -X POST https://top.gg/api/v1/projects/@me/stats \
       -H "Authorization: Bearer $TOPGG_TOKEN" \
       -H "Content-Type: application/json" \
-      -d '{ "updates": [{ "user_id": "160105994217586689", "key": "wins", "increment": 1 }] }'
+      -d '{ "updates": [{ "platform_id": "160105994217586689", "key": "wins", "increment": 1 }] }'
     ```
   </Step>
 </Steps>
@@ -41,7 +41,7 @@ Users don't need a Top.gg account. You address them by their ID on your project'
 
 ## Authentication and user IDs
 
-These endpoints use your [project token](/authentication) and only work with `@me`.
+These endpoints use your [project token](/authentication) and only work with `@me`. The `POST` and `DELETE` endpoints need a token with write permission. A read-only token can only use the two `GET` endpoints.
 
 User IDs are IDs on your project's platform, such as a Discord user ID or a Minecraft UUID. Top.gg user IDs are not accepted. Responses use the platform's standard format, so Minecraft UUIDs come back in lowercase with hyphens. Only listing a user's badges returns the ID exactly as you sent it.
 
@@ -62,8 +62,8 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
   -H "x-topgg-idempotency-key: match-4821" \
   -d '{
     "updates": [
-      { "user_id": "160105994217586689", "key": "wins", "increment": 1 },
-      { "user_id": "160105994217586689", "key": "level", "set": 20 }
+      { "platform_id": "160105994217586689", "key": "wins", "increment": 1 },
+      { "platform_id": "160105994217586689", "key": "level", "set": 20 }
     ]
   }'
 ```
@@ -80,7 +80,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
   1 to 100 updates. They are applied together: if one is invalid, none are applied.
 
   <Expandable title="Update object properties">
-    <ParamField body="user_id" type="string" required>
+    <ParamField body="platform_id" type="string" required>
       The user's ID on your project's platform.
     </ParamField>
     <ParamField body="key" type="string" required>
@@ -101,7 +101,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
   One entry for each user in the request.
 
   <Expandable title="User object properties">
-    <ResponseField name="user_id" type="string" required>
+    <ResponseField name="platform_id" type="string" required>
       The user's ID on your project's platform.
     </ResponseField>
     <ResponseField name="stats" type="object[]" required>
@@ -119,7 +119,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
 {
   "users": [
     {
-      "user_id": "160105994217586689",
+      "platform_id": "160105994217586689",
       "stats": [
         { "key": "level", "value": 20, "updated_at": "2026-12-30T09:30:00+00:00" },
         { "key": "wins", "value": 100, "updated_at": "2026-12-30T09:30:00+00:00" }
@@ -129,7 +129,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
           "id": "808499215864008704",
           "name": "Champion",
           "description": "Win 100 matches",
-          "image_hash": null,
+          "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp",
           "granted_at": "2026-12-30T09:30:00+00:00"
         }
       ]
@@ -152,7 +152,7 @@ Grants a badge to users directly, whether or not it has a rule. Users who alread
 curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants \
   -H "Authorization: Bearer $TOPGG_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{ "user_ids": ["160105994217586689"] }'
+  -d '{ "platform_ids": ["160105994217586689"] }'
 ```
 
 ### Path parameters
@@ -163,7 +163,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants
 
 ### Request body
 
-<ParamField body="user_ids" type="string[]" required>
+<ParamField body="platform_ids" type="string[]" required>
   1 to 100 user IDs on your project's platform.
 </ParamField>
 
@@ -175,13 +175,13 @@ curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants
 {
   "users": [
     {
-      "user_id": "160105994217586689",
+      "platform_id": "160105994217586689",
       "badges": [
         {
           "id": "808499215864008704",
           "name": "Champion",
           "description": "Win 100 matches",
-          "image_hash": null,
+          "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp",
           "granted_at": "2026-12-30T09:30:00+00:00"
         }
       ]
@@ -192,7 +192,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants
 
 ---
 
-## GET /projects/@me/users/:user_id/stats
+## GET /projects/@me/users/:platform_id/stats
 
 Returns a user's stats in your project. `stats` is empty for a user without any.
 
@@ -205,7 +205,7 @@ curl https://top.gg/api/v1/projects/@me/users/160105994217586689/stats \
 
 ```json
 {
-  "user_id": "160105994217586689",
+  "platform_id": "160105994217586689",
   "stats": [
     { "key": "wins", "value": 100, "updated_at": "2026-12-30T09:30:00+00:00" }
   ]
@@ -214,9 +214,9 @@ curl https://top.gg/api/v1/projects/@me/users/160105994217586689/stats \
 
 ---
 
-## GET /projects/@me/users/:user_id/badges
+## GET /projects/@me/users/:platform_id/badges
 
-Returns the badges a user has earned in your project, oldest first. `badges` is empty for a user without any, and `user_id` is the ID exactly as you sent it.
+Returns the badges a user has earned in your project, oldest first. `badges` is empty for a user without any, and `platform_id` is the ID exactly as you sent it.
 
 ```bash
 curl https://top.gg/api/v1/projects/@me/users/160105994217586689/badges \
@@ -227,13 +227,13 @@ curl https://top.gg/api/v1/projects/@me/users/160105994217586689/badges \
 
 ```json
 {
-  "user_id": "160105994217586689",
+  "platform_id": "160105994217586689",
   "badges": [
     {
       "id": "808499215864008704",
       "name": "Champion",
       "description": "Win 100 matches",
-      "image_hash": null,
+      "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp",
       "granted_at": "2026-12-30T09:30:00+00:00"
     }
   ]
@@ -242,7 +242,7 @@ curl https://top.gg/api/v1/projects/@me/users/160105994217586689/badges \
 
 ---
 
-## DELETE /projects/@me/users/:user_id
+## DELETE /projects/@me/users/:platform_id
 
 Deletes all of a user's stats and badges in your project, for example when they ask you to remove their data. This can't be undone. Later updates or grants can create new progress.
 
@@ -266,7 +266,7 @@ Returns `204 No Content`, also when there was nothing to delete.
 | `id` | string | Badge ID |
 | `name` | string | Badge name |
 | `description` | string | Badge description |
-| `image_hash` | string or null | Hash of the badge image, `null` without an image |
+| `image_url` | string or null | Full link to the badge image, `null` without an image |
 | `granted_at` | string | ISO 8601 timestamp when the user first earned the badge |
 
 ## Errors
@@ -277,6 +277,7 @@ Errors use the [v1 error format](/api/v1/introduction#error-handling).
 | --- | --- |
 | `400` | The JSON is malformed or `source` is unknown |
 | `401` | The token is missing or invalid |
+| `403` | The token is read-only and the endpoint needs write permission, or the token was reset or deleted (`FORBIDDEN`) |
 | `404` | The project doesn't exist (`PROJECT_NOT_FOUND`), or has no badge with this ID (`BADGE_NOT_FOUND`) |
 | `422` | A user ID, stat key, update, or idempotency key is invalid, or `source` doesn't match your project's platform (`INVALID_PARAMETERS`) |
 
