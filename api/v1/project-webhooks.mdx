@@ -1,10 +1,10 @@
 ---
 title: "Manage Project Webhooks with OAuth"
 sidebarTitle: "Project webhooks"
-description: "Create, list, delete, rotate, and test vote webhooks on projects that authorized your OAuth application."
+description: "Create, list, delete, rotate, and test webhooks on projects that authorized your OAuth application."
 ---
 
-The project webhooks endpoints let your application set up vote webhooks on a user's project without the user touching the dashboard. They require an OAuth access token; see the [OAuth overview](/oauth/overview).
+The project webhooks endpoints let your application set up webhooks on a user's project without the user touching the dashboard. They require an OAuth access token; see the [OAuth overview](/oauth/overview).
 
 Your application only sees and manages webhooks it created. Webhooks created in the dashboard or by other applications are not returned and cannot be modified, even with the `project.webhooks.write` scope. Webhooks created through an integration are managed on the [project integrations](/api/v1/project-integrations) endpoints instead.
 
@@ -39,6 +39,10 @@ Returns an array of webhook objects.
   The URL events are delivered to.
 </ResponseField>
 
+<ResponseField name="events" type="string[]" required>
+  The events delivered to the webhook.
+</ResponseField>
+
 ### Example response
 
 ```json
@@ -46,7 +50,8 @@ Returns an array of webhook objects.
   {
     "id": "1234567890",
     "label": "Example app",
-    "url": "https://example.com/webhooks/topgg"
+    "url": "https://example.com/webhooks/topgg",
+    "events": ["vote.create"]
   }
 ]
 ```
@@ -57,7 +62,7 @@ Returns an array of webhook objects.
 
 **Required scope:** `project.webhooks.write`
 
-Creates a vote webhook on the project.
+Creates a webhook on the project.
 
 ```bash
 curl -X POST https://top.gg/api/v1/projects/218109768489992192/webhooks \
@@ -65,7 +70,8 @@ curl -X POST https://top.gg/api/v1/projects/218109768489992192/webhooks \
   -H "Content-Type: application/json" \
   -d '{
     "label": "Example app",
-    "url": "https://example.com/webhooks/topgg"
+    "url": "https://example.com/webhooks/topgg",
+    "events": ["vote.create", "badge.grant"]
   }'
 ```
 
@@ -77,6 +83,10 @@ curl -X POST https://top.gg/api/v1/projects/218109768489992192/webhooks \
 
 <ParamField body="url" type="string" required>
   Absolute `https` URL events are delivered to. Up to 2048 characters.
+</ParamField>
+
+<ParamField body="events" type="string[]">
+  The events to subscribe to, one or more of `vote.create` and `badge.grant`. Only `vote.create` if you leave it out. See the [event reference](/webhooks/events) for their payloads.
 </ParamField>
 
 ### Response fields
@@ -95,6 +105,10 @@ Returns `201 Created` with the webhook and its secret.
   The delivery URL.
 </ResponseField>
 
+<ResponseField name="events" type="string[]" required>
+  The events delivered to the webhook.
+</ResponseField>
+
 <ResponseField name="secret" type="string" required>
   The secret used to sign deliveries. Returned only in this response. Store it now.
 </ResponseField>
@@ -106,6 +120,7 @@ Returns `201 Created` with the webhook and its secret.
   "id": "1234567890",
   "label": "Example app",
   "url": "https://example.com/webhooks/topgg",
+  "events": ["vote.create", "badge.grant"],
   "secret": "whs_..."
 }
 ```
@@ -116,7 +131,7 @@ Returns `201 Created` with the webhook and its secret.
 |--------|-------------|
 | `404` | The project is not part of the authorization |
 | `409` | The project has reached its webhook limit |
-| `422` | Validation error (missing label, invalid or non-https URL, length violations) |
+| `422` | Validation error (missing label, invalid or non-https URL, unknown or empty events, length violations) |
 
 ---
 

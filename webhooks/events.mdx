@@ -3,7 +3,7 @@ title: "Webhook Event Reference for Top.gg"
 description: "Complete reference for all Top.gg webhook event types, their payload schemas, and example payloads for both v1 and legacy v0 webhooks."
 ---
 
-Top.gg webhooks deliver two event types on the v1 system: `vote.create`, fired when a user votes for your project, and `webhook.test`, sent when you trigger a test from the dashboard. The legacy v0 system uses different schemas for bots and servers, described at the bottom of this page.
+Top.gg webhooks deliver three event types on the v1 system: `vote.create`, fired when a user votes for your project, `badge.grant`, fired when a user earns one of your badges, and `webhook.test`, sent when you trigger a test from the dashboard. You choose the events when you create the webhook. The legacy v0 system uses different schemas for bots and servers, described at the bottom of this page.
 
 ## `vote.create`
 
@@ -58,6 +58,48 @@ Top.gg fires this event each time a user upvotes your project. Use it to reward 
 }
 ```
 
+## `badge.grant`
+
+Top.gg fires this event when a user earns one of your project's [badges](/api/v1/badges), through its rule or because you granted it. The user may not have a Top.gg account, so `data.user` only holds their ID on your project's platform.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | string | Always `"badge.grant"` |
+| `data.badge.id` | string | Badge ID |
+| `data.badge.name` | string | Badge name |
+| `data.badge.description` | string | Badge description |
+| `data.badge.image_url` | string or null | Full link to the badge image, `null` without an image |
+| `data.granted_at` | string | ISO 8601 timestamp when the user earned the badge |
+| `data.project.id` | string | Top.gg project ID |
+| `data.project.type` | string | Project type, for example `"bot"` |
+| `data.project.platform` | string | Platform, for example `"discord"` |
+| `data.project.platform_id` | string | The project's ID on its platform |
+| `data.user.platform_id` | string | The user's ID on the project's platform |
+
+```json
+{
+  "type": "badge.grant",
+  "data": {
+    "badge": {
+      "id": "808499215864008704",
+      "name": "Champion",
+      "description": "Win 100 matches",
+      "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp"
+    },
+    "granted_at": "2026-12-30T09:30:00+00:00",
+    "project": {
+      "id": "803190510032756736",
+      "type": "bot",
+      "platform": "discord",
+      "platform_id": "160105994217586689"
+    },
+    "user": {
+      "platform_id": "205680187394752512"
+    }
+  }
+}
+```
+
 ## `webhook.test`
 
 This event is always available and lets you verify your endpoint is reachable before real votes arrive. Send a test from your project's **Webhooks** page in the dashboard.
@@ -73,6 +115,8 @@ This event is always available and lets you verify your endpoint is reachable be
 | `data.user.platform_id` | string | Discord user ID of the tester |
 | `data.user.name` | string | Discord username of the tester |
 | `data.user.avatar_url` | string | Avatar URL of the tester |
+| `data.badge` | object | A sample badge with the same fields as in `badge.grant`. Only sent to webhooks subscribed to `badge.grant` |
+| `data.badge.image_url` | null | Always `null`, as the sample badge has no image |
 
 ```json
 {
@@ -89,6 +133,12 @@ This event is always available and lets you verify your endpoint is reachable be
       "type": "bot",
       "platform": "discord",
       "platform_id": "160105994217586689"
+    },
+    "badge": {
+      "id": "1",
+      "name": "Test badge",
+      "description": "A sample badge for testing webhooks.",
+      "image_url": null
     }
   }
 }

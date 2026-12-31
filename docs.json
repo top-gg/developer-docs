@@ -78,6 +78,7 @@
               "api/v1/introduction",
               "api/v1/projects",
               "api/v1/votes",
+              "api/v1/badges",
               "api/v1/webhooks",
               "api/v1/oauth",
               "api/v1/users",
