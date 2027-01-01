@@ -33,8 +33,10 @@ Each endpoint requires a [scope](/oauth/scopes) the user granted. On top of the 
 - [`GET /projects`](/api/v1/projects) to look up the project the authorization covers
 - [`GET /users/@me`](/api/v1/users) to identify the user who authorized you
 - [`/users/@me/projects`](/api/v1/users) to list the user's projects and create drafts for them
+- [`GET /users/@me/badges`](/api/v1/users) to read the badges the user has earned
 - [Project webhooks](/api/v1/project-webhooks) to create and manage vote webhooks
 - [Project integrations](/api/v1/project-integrations) to connect and disconnect integrations
+- [Stats and badges](/api/v1/badges) to manage a project's stats and badges, send stats, and grant badges
 
 <Note>
   `:project_id` is the Top.gg project ID, the same `id` returned by `GET /projects/@me`. It is not the Discord application or server ID.
@@ -43,6 +45,8 @@ Each endpoint requires a [scope](/oauth/scopes) the user granted. On top of the 
 ## Your application only manages what it created
 
 Webhooks and integrations are shared between the project owner, the dashboard, and every application the owner authorized. To keep applications from interfering with each other, your application only sees and manages the webhooks it created and the integrations it connected. Everything else on the project is invisible to it, even with the matching scope.
+
+Stats and badges work differently. With the matching scope, your application can work with all of the project's stats and badges, including the ones it didn't create.
 
 ## Tokens
 

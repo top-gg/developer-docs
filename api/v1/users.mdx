@@ -1,7 +1,7 @@
 ---
 title: "Users Endpoint for the Top.gg v1 API"
 sidebarTitle: "Users"
-description: "Identify the Top.gg user who authorized your OAuth application, list their projects, and create draft projects for them."
+description: "Identify the Top.gg user who authorized your OAuth application, list their projects and earned badges, and create draft projects for them."
 ---
 
 The users endpoints work with the user behind an OAuth access token. They require OAuth authentication; project tokens cannot call them.
@@ -69,6 +69,86 @@ curl https://top.gg/api/v1/users/@me \
 | `401` | Missing, expired, or revoked access token |
 | `403` | The `user.identify` scope was not granted |
 | `404` | The user no longer exists |
+
+---
+
+## GET /users/@me/badges
+
+**Required scope:** `user.badges.read`
+
+Lists the badges the user has earned across Top.gg projects, oldest first. Only badges from projects that are public on Top.gg are included.
+
+```bash
+curl https://top.gg/api/v1/users/@me/badges \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+### Query parameters
+
+<ParamField query="cursor" type="string">
+  Cursor from a previous response to fetch the next page. Leave it out for the first page.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="badges" type="object[]" required>
+  The earned badges, up to 100 per page.
+
+  <Expandable title="Badge object properties">
+    <ResponseField name="id" type="string" required>
+      The badge ID.
+    </ResponseField>
+    <ResponseField name="project_id" type="string" required>
+      The Top.gg ID of the project the badge belongs to.
+    </ResponseField>
+    <ResponseField name="name" type="string" required>
+      The badge name.
+    </ResponseField>
+    <ResponseField name="description" type="string" required>
+      The badge description.
+    </ResponseField>
+    <ResponseField name="image_url" type="string">
+      Full link to the badge image, or `null` when it has none.
+    </ResponseField>
+    <ResponseField name="granted_at" type="string" required>
+      ISO 8601 timestamp of when the user earned the badge.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="cursor" type="string">
+  Pass it back as the `cursor` query parameter to get the next page. `null` on the last page.
+</ResponseField>
+
+<Note>
+  Keep paging until `cursor` is `null`. A page can hold fewer than 100 badges, or none at all, while later pages still hold more.
+</Note>
+
+### Example response
+
+```json
+{
+  "badges": [
+    {
+      "id": "808499215864008704",
+      "project_id": "218109768489992192",
+      "name": "Champion",
+      "description": "Win 100 matches",
+      "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp",
+      "granted_at": "2026-12-30T09:30:00+00:00"
+    }
+  ],
+  "cursor": "100"
+}
+```
+
+### Error responses
+
+| Status | Description |
+|--------|-------------|
+| `400` | The `cursor` is invalid |
+| `401` | Missing, expired, or revoked access token |
+| `403` | The `user.badges.read` scope was not granted |
 
 ---
 
