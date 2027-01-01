@@ -24,6 +24,7 @@ With a [project token](/authentication), use `@me` in place of `:project_id`. Th
 | `DELETE /projects/:project_id/stats/:key` | `DELETE /projects/@me/stats/:key` |
 | `POST /projects/:project_id/stats` | `POST /projects/@me/stats` |
 | `GET /projects/:project_id/badges` | `GET /projects/@me/badges` |
+| `POST /projects/:project_id/badges/images` | `POST /projects/@me/badges/images` |
 | `POST /projects/:project_id/badges` | `POST /projects/@me/badges` |
 | `PATCH /projects/:project_id/badges/:badge_id` | `PATCH /projects/@me/badges/:badge_id` |
 | `DELETE /projects/:project_id/badges/:badge_id` | `DELETE /projects/@me/badges/:badge_id` |
@@ -100,6 +101,51 @@ wins + draws >= 50 || (level >= 20 && !(warnings > 0))
 - Create every stat before you use its key in a condition.
 - Responses may format your condition differently, for example with other spacing. Its meaning stays the same.
 
+## Badge images
+
+Upload the file first, then attach it to a badge. These steps use a project token.
+
+<Steps>
+  <Step title="Request an upload link">
+    Send the file's type and its exact size in bytes.
+
+    ```bash
+    curl -X POST https://top.gg/api/v1/projects/@me/badges/images \
+      -H "Authorization: Bearer $TOPGG_TOKEN" \
+      -H "Content-Type: application/json" \
+      -d '{ "content_type": "image/png", "content_length": 48213 }'
+    ```
+
+    The response contains an `upload_url` and an `image_handle`.
+  </Step>
+  <Step title="Upload the file">
+    Send the raw file to `upload_url` within 15 minutes. Use the same type and size as in the first step, and leave out your Top.gg token.
+
+    ```bash
+    curl --fail -X PUT "$UPLOAD_URL" \
+      -H "Content-Type: image/png" \
+      --upload-file champion.png
+    ```
+
+    If the upload is refused, check the type and size, or request a new link if this one has expired.
+  </Step>
+  <Step title="Attach the image">
+    Send `image_handle` when you [create](#post-%2Fprojects%2Fproject_id%2Fbadges) or [edit](#patch-%2Fprojects%2Fproject_id%2Fbadges%2Fbadge_id) a badge, within 15 minutes of the upload.
+
+    ```bash
+    curl -X PATCH https://top.gg/api/v1/projects/@me/badges/808499215864008704 \
+      -H "Authorization: Bearer $TOPGG_TOKEN" \
+      -H "Content-Type: application/json" \
+      -d '{ "image_handle": "0f8fad5b-d9cb-469f-a165-70867728950e" }'
+    ```
+  </Step>
+</Steps>
+
+- Attach the image with the same token you requested the link with. A handle from a project token doesn't work with an OAuth access token or application token, or the other way around.
+- Use each handle for one badge. Request a new link for every image.
+- Top.gg crops the image to a centered square and scales it down to 256 by 256 pixels if it is larger. Animated images keep only their first frame.
+- To remove an image, [edit the badge](#patch-%2Fprojects%2Fproject_id%2Fbadges%2Fbadge_id) with `"remove_image": true`.
+
 ## Limits
 
 | What | Limit |
@@ -112,8 +158,13 @@ wins + draws >= 50 || (level >= 20 && !(warnings > 0))
 | Badge name | 1 to 64 characters |
 | Badge description | Up to 256 characters |
 | Badge condition | Up to 512 characters, 64 uses of a stat key, and 32 levels of nesting |
+| Badge image format | PNG, JPEG, or WebP |
+| Badge image size | 25 MB (26,214,400 bytes) and 24 million pixels, with the long side at most 32 times the short side |
+| Badge image uploads waiting at once | 50 per project with a project token, or 50 per authorizing user with OAuth |
 | Updates per request | 100 |
 | Users per grant request | 100 |
+
+With a project token, an upload stops waiting when you attach it to a badge. Every other upload stops waiting 15 to 30 minutes after the file was sent. With OAuth, the limit covers all of the authorizing user's uploads on Top.gg, including those for other projects.
 
 The general [rate limits](/resources/rate-limits) also apply.
 
@@ -324,11 +375,55 @@ curl https://top.gg/api/v1/projects/218109768489992192/badges \
 
 ---
 
+## POST /projects/:project_id/badges/images
+
+**OAuth scope:** `project.badges.write`
+
+Returns a link to upload a [badge image](#badge-images) to, and the handle to attach it with.
+
+```bash
+curl -X POST https://top.gg/api/v1/projects/218109768489992192/badges/images \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "content_type": "image/png", "content_length": 48213 }'
+```
+
+### Request body
+
+<ParamField body="content_type" type="string" required>
+  The type of the file. One of `image/png`, `image/jpeg`, or `image/webp`.
+</ParamField>
+
+<ParamField body="content_length" type="integer" required>
+  The exact size of the file in bytes, up to 26,214,400 (25 MB).
+</ParamField>
+
+### Response fields
+
+<ResponseField name="image_handle" type="string" required>
+  Identifies the image when you create or edit a badge. It works once the file is uploaded.
+</ResponseField>
+
+<ResponseField name="upload_url" type="string" required>
+  The link to send the file to with a `PUT` request. It expires after 15 minutes.
+</ResponseField>
+
+### Example response
+
+```json
+{
+  "image_handle": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "upload_url": "https://uploads.example.com/0f8fad5b-d9cb-469f-a165-70867728950e?signature=..."
+}
+```
+
+---
+
 ## POST /projects/:project_id/badges
 
 **OAuth scope:** `project.badges.write`
 
-Creates a badge. You add its image on your project's dashboard.
+Creates a badge. To give it an image, [upload the file](#badge-images) first.
 
 ```bash
 curl -X POST https://top.gg/api/v1/projects/218109768489992192/badges \
@@ -353,6 +448,10 @@ curl -X POST https://top.gg/api/v1/projects/218109768489992192/badges \
 
 <ParamField body="condition" type="string">
   The rule that earns the badge, in the [condition syntax](#condition-syntax). Leave it out for a badge you only grant yourself.
+</ParamField>
+
+<ParamField body="image_handle" type="string">
+  The handle of an [uploaded image](#badge-images).
 </ParamField>
 
 ### Response
@@ -404,6 +503,14 @@ curl -X PATCH https://top.gg/api/v1/projects/218109768489992192/badges/808499215
 
 <ParamField body="condition" type="string">
   The new rule, in the [condition syntax](#condition-syntax). Send an empty string to remove the rule.
+</ParamField>
+
+<ParamField body="image_handle" type="string">
+  The handle of an [uploaded image](#badge-images). It replaces the current image.
+</ParamField>
+
+<ParamField body="remove_image" type="boolean">
+  Send `true` to remove the image. Can't be combined with `image_handle`.
 </ParamField>
 
 ### Response
@@ -602,7 +709,8 @@ Errors use the [v1 error format](/api/v1/introduction#error-handling). For `422`
 | `401` | The token is missing or invalid |
 | `403` | The OAuth scope was not granted, the project token is read-only and the endpoint needs write permission, or the token was reset or deleted (`FORBIDDEN`) |
 | `404` | The project doesn't exist or isn't part of the authorization (`PROJECT_NOT_FOUND`), or it has no such badge (`BADGE_NOT_FOUND`) or stat (`STAT_NOT_FOUND`) |
-| `422` | A value is invalid, a limit is reached, a stat is still used by a badge, a badge comes from your project's platform, or `source` doesn't match that platform (`INVALID_PARAMETERS`) |
+| `422` | A value is invalid, a limit is reached, a stat is still used by a badge, a badge comes from your project's platform, `source` doesn't match that platform, or no uploaded image was found for `image_handle` (`INVALID_PARAMETERS`) |
+| `429` | Too many image uploads are waiting (`RATE_LIMITED`). The `Retry-After` header says how many seconds to wait |
 
 ## Get notified
 

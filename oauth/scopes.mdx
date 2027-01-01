@@ -26,7 +26,7 @@ Scopes limit what your application can do with an access token. Request them spa
 | `project.stats.read` | Read project stats and users' values |
 | `project.stats.write` | Create, rename, and delete project stats, and update users' values, which can earn them badges |
 | `project.badges.read` | Read project badges and the badges users have earned in the project |
-| `project.badges.write` | Create, edit, and delete project badges, with conditions that can earn users badges |
+| `project.badges.write` | Create, edit, and delete project badges and upload their images, with conditions that can earn users badges |
 | `project.badges.grant` | Permanently grant project badges to users |
 
 A `write` scope includes its `read` counterpart. Requesting `project.webhooks.write` also lets you list webhooks without requesting `project.webhooks.read`.
