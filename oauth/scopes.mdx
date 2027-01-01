@@ -13,6 +13,7 @@ Scopes limit what your application can do with an access token. Request them spa
 | `user.identify` | Read the authorizing user's ID, username, avatar, and linked accounts |
 | `user.projects.read` | List the user's projects |
 | `user.projects.write` | Create draft projects for the user |
+| `user.badges.read` | Read the badges the user has earned |
 | `project.information.read` | Read project details and review statistics |
 | `project.information.write` | Update project content and registered commands |
 | `project.votes.read` | Read project votes and per-user vote status |
@@ -22,7 +23,14 @@ Scopes limit what your application can do with an access token. Request them spa
 | `project.webhooks.write` | Create webhooks and manage the ones your application created |
 | `project.integrations.read` | List available and connected integrations |
 | `project.integrations.write` | Connect integrations and disconnect the ones your application connected |
+| `project.stats.read` | Read project stats and users' values |
+| `project.stats.write` | Create, rename, and delete project stats, and update users' values, which can earn them badges |
+| `project.badges.read` | Read project badges and the badges users have earned in the project |
+| `project.badges.write` | Create, edit, and delete project badges, with conditions that can earn users badges |
+| `project.badges.grant` | Permanently grant project badges to users |
 
 A `write` scope includes its `read` counterpart. Requesting `project.webhooks.write` also lets you list webhooks without requesting `project.webhooks.read`.
+
+`project.badges.grant` stands on its own. It doesn't include `project.badges.read`, and `project.badges.write` doesn't include it.
 
 `user.*` scopes apply to the authorizing user. `project.*` scopes apply to every project the user selected during authorization.

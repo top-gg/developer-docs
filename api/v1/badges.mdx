@@ -1,7 +1,7 @@
 ---
 title: "Stats and Badges"
 sidebarTitle: "Stats and badges"
-description: "Send user stats to the Top.gg v1 API, let badge rules reward your users automatically, grant badges yourself, and read or delete a user's progress."
+description: "Manage your project's stats and badges with the Top.gg v1 API, send user stats, let badge rules reward your users automatically, and grant badges yourself."
 ---
 
 Badges reward the users of your project. A user earns a badge as soon as their stats meet its rule, or when you grant it yourself.
@@ -11,14 +11,53 @@ Badges reward the users of your project. A user earns a badge as soon as their s
 
 Users don't need a Top.gg account. You address them by their ID on your project's platform, and their badges appear on their Top.gg profile once they connect that platform account.
 
+`:project_id` is the Top.gg project ID of a project your [OAuth authorization](/oauth/overview) covers, and each endpoint states its required [scope](/oauth/scopes).
+
+## Project tokens
+
+With a [project token](/authentication), use `@me` in place of `:project_id`. The token itself identifies the project. Project tokens only work with `@me`, and OAuth access tokens and [application tokens](/oauth/application-token) only work with explicit project IDs. Request bodies and responses are identical.
+
+| OAuth access token | Project token |
+| --- | --- |
+| `GET /projects/:project_id/stats` | `GET /projects/@me/stats` |
+| `PUT /projects/:project_id/stats/:key` | `PUT /projects/@me/stats/:key` |
+| `DELETE /projects/:project_id/stats/:key` | `DELETE /projects/@me/stats/:key` |
+| `POST /projects/:project_id/stats` | `POST /projects/@me/stats` |
+| `GET /projects/:project_id/badges` | `GET /projects/@me/badges` |
+| `POST /projects/:project_id/badges` | `POST /projects/@me/badges` |
+| `PATCH /projects/:project_id/badges/:badge_id` | `PATCH /projects/@me/badges/:badge_id` |
+| `DELETE /projects/:project_id/badges/:badge_id` | `DELETE /projects/@me/badges/:badge_id` |
+| `POST /projects/:project_id/badges/:badge_id/grants` | `POST /projects/@me/badges/:badge_id/grants` |
+| `GET /projects/:project_id/users/:platform_id/stats` | `GET /projects/@me/users/:platform_id/stats` |
+| `GET /projects/:project_id/users/:platform_id/badges` | `GET /projects/@me/users/:platform_id/badges` |
+| Not available | `DELETE /projects/@me/users/:platform_id` |
+
+A read-only project token can only use the `GET` endpoints. All other endpoints need a token with write permission.
+
 ## Set up your first badge
 
+These steps use a project token. You can also do the first two on your project's dashboard, under **Badges**.
+
 <Steps>
-  <Step title="Add a stat key">
-    Open your project's dashboard, go to **Badges**, and select the **Stats** tab. Add a key such as `wins`. The API only accepts keys you have added here.
+  <Step title="Create a stat">
+    Choose a key such as `wins` and a display name.
+
+    ```bash
+    curl -X PUT https://top.gg/api/v1/projects/@me/stats/wins \
+      -H "Authorization: Bearer $TOPGG_TOKEN" \
+      -H "Content-Type: application/json" \
+      -d '{ "display_name": "Wins" }'
+    ```
   </Step>
   <Step title="Create a badge">
-    On the **Badges** tab, select **Create badge** and add a rule on your stat, such as Wins at least 100.
+    Add a rule on your stat as the `condition`.
+
+    ```bash
+    curl -X POST https://top.gg/api/v1/projects/@me/badges \
+      -H "Authorization: Bearer $TOPGG_TOKEN" \
+      -H "Content-Type: application/json" \
+      -d '{ "name": "Champion", "description": "Win 100 matches", "condition": "wins >= 100" }'
+    ```
   </Step>
   <Step title="Send stats">
     Update a user's stats whenever they change. Top.gg checks your badge rules and returns the badges the user just earned.
@@ -36,28 +75,144 @@ Users don't need a Top.gg account. You address them by their ID on your project'
 
 - Rules are checked for a user each time you update that user's stats. After you add or change a rule, users who already meet it earn the badge on their next update.
 - A stat you never sent for a user counts as `0`.
-- Users keep a badge when their stats drop, or when you change or remove its rule.
-- A project can have up to 50 stat keys and 100 badges.
+- Users keep a badge when their stats drop, when you change or remove its rule, or when you delete the badge.
 
-## Authentication and user IDs
+### Condition syntax
 
-These endpoints use your [project token](/authentication) and only work with `@me`. The `POST` and `DELETE` endpoints need a token with write permission. A read-only token can only use the two `GET` endpoints.
+A badge's `condition` is its rule written as text. It compares stat keys, whole numbers, and sums of them:
+
+```text
+wins >= 100 && losses < 10
+wins + draws >= 50 || (level >= 20 && !(warnings > 0))
+```
+
+| Operators | Meaning |
+| --- | --- |
+| `==` `!=` `<` `<=` `>` `>=` | Compare two numbers |
+| `+` `-` | Add or subtract |
+| `&&` | Both sides must be true |
+| `\|\|` | At least one side must be true |
+| `!` | Reverses the comparison or group after it |
+| `(` `)` | Group parts of the rule |
+
+- `&&` binds more tightly than `||`. Use parentheses to change the order.
+- Comparisons can't be chained. Write `level >= 10 && level <= 20` instead of `10 <= level <= 20`.
+- Create every stat before you use its key in a condition.
+- Responses may format your condition differently, for example with other spacing. Its meaning stays the same.
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| Stats per project | 50 |
+| Badges per project | 100, not counting badges from your project's platform |
+| Stat key | 1 to 32 lowercase letters, digits, or underscores, starting with a letter |
+| Stat display name | 1 to 64 characters |
+| Stat value | A whole number that fits in a signed 64-bit integer |
+| Badge name | 1 to 64 characters |
+| Badge description | Up to 256 characters |
+| Badge condition | Up to 512 characters, 64 uses of a stat key, and 32 levels of nesting |
+| Updates per request | 100 |
+| Users per grant request | 100 |
+
+The general [rate limits](/resources/rate-limits) also apply.
+
+## User IDs
 
 User IDs are IDs on your project's platform, such as a Discord user ID or a Minecraft UUID. Top.gg user IDs are not accepted. Responses use the platform's standard format, so Minecraft UUIDs come back in lowercase with hyphens. Only listing a user's badges returns the ID exactly as you sent it.
 
-Every endpoint on this page accepts this optional query parameter:
+Every endpoint that takes user IDs accepts this optional query parameter:
 
 <ParamField query="source" type="string">
   The platform the user IDs belong to. One of `discord`, `minecraft`, `roblox`, `osmium`, or `twitch`. Defaults to your project's platform and must match it.
 </ParamField>
 
-## POST /projects/@me/stats
+---
+
+## GET /projects/:project_id/stats
+
+**OAuth scope:** `project.stats.read`
+
+Returns an array of your project's [stats](#stat-object), oldest first. To read the values of one user, use [their stats endpoint](#get-%2Fprojects%2Fproject_id%2Fusers%2Fplatform_id%2Fstats).
+
+```bash
+curl https://top.gg/api/v1/projects/218109768489992192/stats \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+### Example response
+
+```json
+[
+  {
+    "key": "wins",
+    "display_name": "Wins",
+    "created_at": "2026-12-30T09:00:00+00:00"
+  }
+]
+```
+
+---
+
+## PUT /projects/:project_id/stats/:key
+
+**OAuth scope:** `project.stats.write`
+
+Creates a stat. If the key already exists, this changes its display name and keeps every user's value.
+
+```bash
+curl -X PUT https://top.gg/api/v1/projects/218109768489992192/stats/wins \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "display_name": "Wins" }'
+```
+
+### Path parameters
+
+<ParamField path="key" type="string" required>
+  The key that stat updates and badge conditions use. It can't be changed later.
+</ParamField>
+
+### Request body
+
+<ParamField body="display_name" type="string" required>
+  The name of the stat, 1 to 64 characters.
+</ParamField>
+
+### Response
+
+Returns `200 OK` with the [stat](#stat-object).
+
+---
+
+## DELETE /projects/:project_id/stats/:key
+
+**OAuth scope:** `project.stats.write`
+
+Deletes a stat and every user's value for it. This can't be undone. Users keep the badges they earned with it.
+
+You can't delete a stat while a badge condition uses it. Change those conditions or delete those badges first.
+
+```bash
+curl -X DELETE https://top.gg/api/v1/projects/218109768489992192/stats/wins \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+### Response
+
+Returns `204 No Content`.
+
+---
+
+## POST /projects/:project_id/stats
+
+**OAuth scope:** `project.stats.write`
 
 Sets or increments stats for one or more users.
 
 ```bash
-curl -X POST https://top.gg/api/v1/projects/@me/stats \
-  -H "Authorization: Bearer $TOPGG_TOKEN" \
+curl -X POST https://top.gg/api/v1/projects/218109768489992192/stats \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -H "x-topgg-idempotency-key: match-4821" \
   -d '{
@@ -71,7 +226,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
 ### Headers
 
 <ParamField header="x-topgg-idempotency-key" type="string">
-  Makes a request safe to retry, which matters for increments. Use 1 to 255 printable ASCII characters, unique per request in your project. Repeating a request with the same key within 24 hours changes nothing and returns the users' current stats.
+  Makes a request safe to retry, which matters for increments. Use 1 to 255 printable ASCII characters, unique per request in the project, across every application and token that sends stats. Repeating a request with the same key within 24 hours changes nothing and returns the users' current stats.
 </ParamField>
 
 ### Request body
@@ -84,7 +239,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
       The user's ID on your project's platform.
     </ParamField>
     <ParamField body="key" type="string" required>
-      A stat key you added on the dashboard.
+      The key of a stat your project has created.
     </ParamField>
     <ParamField body="set" type="integer">
       Replaces the stat with this value. Provide either `set` or `increment`, not both.
@@ -108,7 +263,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
       The user's stats after the updates, each with a `key`, `value`, and `updated_at`.
     </ResponseField>
     <ResponseField name="granted_badges" type="object[]" required>
-      The [badges](#badge-object) these updates earned the user. Empty when they earned none.
+      The [badges](#earned-badge-object) these updates earned the user. Empty when they earned none.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -140,17 +295,159 @@ curl -X POST https://top.gg/api/v1/projects/@me/stats \
 
 ---
 
-## POST /projects/@me/badges/:badge_id/grants
+## GET /projects/:project_id/badges
 
-Grants a badge to users directly, whether or not it has a rule. Users who already have the badge keep the time they first earned it.
+**OAuth scope:** `project.badges.read`
+
+Returns an array of your project's [badges](#badge-object).
+
+```bash
+curl https://top.gg/api/v1/projects/218109768489992192/badges \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+### Example response
+
+```json
+[
+  {
+    "id": "808499215864008704",
+    "name": "Champion",
+    "description": "Win 100 matches",
+    "condition": "wins >= 100",
+    "image_url": "https://cdn.top.gg/badges/808499215864008704/9f2c4b7a1e5d8036c4f7a2b9e1d05386f7c2a4b8d9e3016572c8f4a1b6d7e903.webp",
+    "is_from_platform": false,
+    "created_at": "2026-12-30T09:10:00+00:00"
+  }
+]
+```
+
+---
+
+## POST /projects/:project_id/badges
+
+**OAuth scope:** `project.badges.write`
+
+Creates a badge. You add its image on your project's dashboard.
+
+```bash
+curl -X POST https://top.gg/api/v1/projects/218109768489992192/badges \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Champion",
+    "description": "Win 100 matches",
+    "condition": "wins >= 100"
+  }'
+```
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The badge name, 1 to 64 characters.
+</ParamField>
+
+<ParamField body="description" type="string">
+  The badge description, up to 256 characters.
+</ParamField>
+
+<ParamField body="condition" type="string">
+  The rule that earns the badge, in the [condition syntax](#condition-syntax). Leave it out for a badge you only grant yourself.
+</ParamField>
+
+### Response
+
+Returns `201 Created` with the [badge](#badge-object).
+
+```json
+{
+  "id": "808499215864008704",
+  "name": "Champion",
+  "description": "Win 100 matches",
+  "condition": "wins >= 100",
+  "image_url": null,
+  "is_from_platform": false,
+  "created_at": "2026-12-30T09:10:00+00:00"
+}
+```
+
+---
+
+## PATCH /projects/:project_id/badges/:badge_id
+
+**OAuth scope:** `project.badges.write`
+
+Edits a badge. Fields you leave out keep their value. Badges from your project's platform can only be changed on that platform.
+
+```bash
+curl -X PATCH https://top.gg/api/v1/projects/218109768489992192/badges/808499215864008704 \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "condition": "wins >= 100 && losses < 10" }'
+```
+
+### Path parameters
+
+<ParamField path="badge_id" type="string" required>
+  The ID of one of your project's badges.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string">
+  The new name, 1 to 64 characters.
+</ParamField>
+
+<ParamField body="description" type="string">
+  The new description, up to 256 characters.
+</ParamField>
+
+<ParamField body="condition" type="string">
+  The new rule, in the [condition syntax](#condition-syntax). Send an empty string to remove the rule.
+</ParamField>
+
+### Response
+
+Returns `200 OK` with the edited [badge](#badge-object).
+
+---
+
+## DELETE /projects/:project_id/badges/:badge_id
+
+**OAuth scope:** `project.badges.write`
+
+Deletes a badge, so nobody can earn it anymore. Users who already earned it keep it. Badges from your project's platform can't be deleted here.
+
+```bash
+curl -X DELETE https://top.gg/api/v1/projects/218109768489992192/badges/808499215864008704 \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+### Path parameters
+
+<ParamField path="badge_id" type="string" required>
+  The ID of one of your project's badges.
+</ParamField>
+
+### Response
+
+Returns `204 No Content`.
+
+---
+
+## POST /projects/:project_id/badges/:badge_id/grants
+
+**OAuth scope:** `project.badges.grant`
+
+Grants a badge to users directly, whether or not it has a rule. Users who already have the badge keep the time they first earned it. Badges from your project's platform can't be granted here.
 
 <Warning>
-  You can't take back a badge from one user. To remove it, you have to delete all of that user's stats and badges in your project.
+  You can't take back a granted badge. The only way to remove it from a user is to [delete all of their stats and badges](#delete-%2Fprojects%2F%40me%2Fusers%2Fplatform_id) in your project.
 </Warning>
 
 ```bash
-curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants \
-  -H "Authorization: Bearer $TOPGG_TOKEN" \
+curl -X POST https://top.gg/api/v1/projects/218109768489992192/badges/808499215864008704/grants \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ "platform_ids": ["160105994217586689"] }'
 ```
@@ -169,7 +466,7 @@ curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants
 
 ### Example response
 
-`badges` holds the granted [badge](#badge-object) for each user.
+`badges` holds the granted [badge](#earned-badge-object) for each user.
 
 ```json
 {
@@ -192,13 +489,15 @@ curl -X POST https://top.gg/api/v1/projects/@me/badges/808499215864008704/grants
 
 ---
 
-## GET /projects/@me/users/:platform_id/stats
+## GET /projects/:project_id/users/:platform_id/stats
+
+**OAuth scope:** `project.stats.read`
 
 Returns a user's stats in your project. `stats` is empty for a user without any.
 
 ```bash
-curl https://top.gg/api/v1/projects/@me/users/160105994217586689/stats \
-  -H "Authorization: Bearer $TOPGG_TOKEN"
+curl https://top.gg/api/v1/projects/218109768489992192/users/160105994217586689/stats \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
 ### Example response
@@ -214,13 +513,15 @@ curl https://top.gg/api/v1/projects/@me/users/160105994217586689/stats \
 
 ---
 
-## GET /projects/@me/users/:platform_id/badges
+## GET /projects/:project_id/users/:platform_id/badges
+
+**OAuth scope:** `project.badges.read`
 
 Returns the badges a user has earned in your project, oldest first. `badges` is empty for a user without any, and `platform_id` is the ID exactly as you sent it.
 
 ```bash
-curl https://top.gg/api/v1/projects/@me/users/160105994217586689/badges \
-  -H "Authorization: Bearer $TOPGG_TOKEN"
+curl https://top.gg/api/v1/projects/218109768489992192/users/160105994217586689/badges \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
 ### Example response
@@ -244,6 +545,8 @@ curl https://top.gg/api/v1/projects/@me/users/160105994217586689/badges \
 
 ## DELETE /projects/@me/users/:platform_id
 
+**OAuth scope:** none, only available with a project token
+
 Deletes all of a user's stats and badges in your project, for example when they ask you to remove their data. This can't be undone. Later updates or grants can create new progress.
 
 Users can also remove their own progress from their Top.gg profile.
@@ -259,7 +562,27 @@ Returns `204 No Content`, also when there was nothing to delete.
 
 ---
 
+## Stat object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | string | The key that stat updates and badge conditions use |
+| `display_name` | string | Stat name |
+| `created_at` | string | ISO 8601 timestamp when the stat was created |
+
 ## Badge object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | Badge ID |
+| `name` | string | Badge name |
+| `description` | string | Badge description |
+| `condition` | string or null | The rule that earns the badge, `null` when it has none |
+| `image_url` | string or null | Full link to the badge image, `null` without an image |
+| `is_from_platform` | boolean | Whether the badge comes from your project's platform. Those badges can only be changed there |
+| `created_at` | string | ISO 8601 timestamp when the badge was created |
+
+## Earned badge object
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -271,15 +594,15 @@ Returns `204 No Content`, also when there was nothing to delete.
 
 ## Errors
 
-Errors use the [v1 error format](/api/v1/introduction#error-handling).
+Errors use the [v1 error format](/api/v1/introduction#error-handling). For `422`, `detail` says what to fix.
 
 | Status | When it happens |
 | --- | --- |
 | `400` | The JSON is malformed or `source` is unknown |
 | `401` | The token is missing or invalid |
-| `403` | The token is read-only and the endpoint needs write permission, or the token was reset or deleted (`FORBIDDEN`) |
-| `404` | The project doesn't exist (`PROJECT_NOT_FOUND`), or has no badge with this ID (`BADGE_NOT_FOUND`) |
-| `422` | A user ID, stat key, update, or idempotency key is invalid, or `source` doesn't match your project's platform (`INVALID_PARAMETERS`) |
+| `403` | The OAuth scope was not granted, the project token is read-only and the endpoint needs write permission, or the token was reset or deleted (`FORBIDDEN`) |
+| `404` | The project doesn't exist or isn't part of the authorization (`PROJECT_NOT_FOUND`), or it has no such badge (`BADGE_NOT_FOUND`) or stat (`STAT_NOT_FOUND`) |
+| `422` | A value is invalid, a limit is reached, a stat is still used by a badge, a badge comes from your project's platform, or `source` doesn't match that platform (`INVALID_PARAMETERS`) |
 
 ## Get notified
 
